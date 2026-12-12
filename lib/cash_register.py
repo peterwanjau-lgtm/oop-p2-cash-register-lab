@@ -33,17 +33,30 @@ class CashRegister:
 
     def apply_discount(self):
         """Take the discount percentage off the total."""
-        if self.discount:
-            self.total = int(self.total * (100 - self.discount) / 100)
-            print(f"After the discount, the total comes to ${self.total}.")
-        else:
+        if not self.discount:
             print("There is no discount to apply.")
+            return
+
+        factor = (100 - self.discount) / 100
+        self.total = round(self.total * factor, 2)
+
+        # discount the recorded prices too, so voiding subtracts the right amount
+        for transaction in self.previous_transactions:
+            transaction["price"] *= factor
+
+        # show $800 rather than $800.0, but keep cents when there are any
+        if self.total == int(self.total):
+            amount = int(self.total)
+        else:
+            amount = f"{self.total:.2f}"
+        print(f"After the discount, the total comes to ${amount}.")
 
     def void_last_transaction(self):
         """Undo the most recent add_item call."""
         if not self.previous_transactions:
             return
         last = self.previous_transactions.pop()
-        self.total -= last["price"] * last["quantity"]
+        # adding 0.0 turns a possible -0.0 into 0.0
+        self.total = round(self.total - last["price"] * last["quantity"], 2) + 0.0
         for _ in range(last["quantity"]):
             self.items.pop()
